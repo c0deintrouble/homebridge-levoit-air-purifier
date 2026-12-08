@@ -197,7 +197,17 @@ export default class VeSyncFan implements VeSyncGeneric {
     return success;
   }
 
+  // Serve cached state at once after the first read: HomeKit flags reads over 3 s and a VeSync cloud round trip can exceed that.
   public async updateInfo(): Promise<void> {
+    if (this.lastCheck > 0) {
+      void this.refreshInfo();
+      return;
+    }
+
+    return this.refreshInfo();
+  }
+
+  private async refreshInfo(): Promise<void> {
     return this.lock.acquire('update-info', async () => {
       try {
         if (Date.now() - this.lastCheck < 5 * 1000) {
